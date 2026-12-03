@@ -1,0 +1,1427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1029">
+<title>Star Battle · daily logic puzzle</title>
+<meta name="description" content="A new star puzzle every day. Place the stars so every row, column and constellation has one, and no two stars touch.">
+<meta name="robots" content="noindex, nofollow">
+<style>:root { --ink: #e4e9ff; --mute: #8e98c8; --gold: #ffd98a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: radial-gradient(130% 90% at 50% -10%, #1a2456 0%, #0b1130 48%, #050817 100%) fixed #050817;
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  display: flex; flex-direction: column; align-items: center;
+  min-height: 100vh; min-height: 100dvh;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  overscroll-behavior: none; user-select: none; -webkit-user-select: none;
+}
+header { width: 100%; max-width: 560px; padding: 14px 16px 4px; display: flex; align-items: flex-end; justify-content: space-between; }
+.title { font-size: 13px; letter-spacing: .34em; text-transform: uppercase; color: var(--gold); }
+.sub { font-size: 13px; color: var(--mute); margin-top: 5px; }
+.timer { font-size: 22px; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.rule { font-size: 13px; line-height: 1.35; color: var(--mute); text-align: center; padding: 6px 18px 10px; max-width: 520px; }
+main { display: flex; justify-content: center; }
+canvas#board { display: block; touch-action: none; border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .45), 0 0 0 1px rgba(160, 180, 255, .12); }
+nav { display: flex; gap: 8px; padding: 14px 10px 6px; flex-wrap: wrap; justify-content: center; }
+button {
+  font: inherit; font-size: 14px; color: var(--ink);
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 999px; padding: 9px 15px; cursor: pointer;
+}
+button:active { background: rgba(255, 255, 255, .15); }
+button:disabled { opacity: .35; }
+button.on { border-color: rgba(255, 217, 138, .55); color: var(--gold); }
+button.primary { background: linear-gradient(180deg, #ffe3a3, #f0b85c); color: #1c1606; border: 0; font-weight: 600; }
+button.link { background: none; border: 0; padding: 4px 2px; font-size: 12px; color: var(--mute); text-decoration: underline; text-underline-offset: 3px; }
+.foot { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--mute); padding: 4px 0 18px; }
+.overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(3, 6, 18, .74); backdrop-filter: blur(3px); }
+.card { width: 100%; max-width: 380px; max-height: 92vh; overflow: auto; text-align: center; padding: 22px 20px 18px; border-radius: 18px; background: linear-gradient(180deg, #151e48, #0b1131); border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 24px 70px rgba(0, 0, 0, .55); }
+.card h2 { margin: 0 0 6px; font-size: 18px; font-weight: 600; letter-spacing: .03em; }
+.card p { line-height: 1.45; margin: 12px 4px; }
+.card canvas { display: block; margin: 10px auto 0; border-radius: 10px; }
+.big { font-size: 46px; font-variant-numeric: tabular-nums; color: var(--gold); margin: 4px 0; }
+.moons { font-size: 24px; letter-spacing: 3px; margin: 4px 0 8px; }
+.muted { color: var(--mute); font-size: 14px; }
+.small { font-size: 12px; margin-top: 10px; }
+.row { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 14px; }
+pre.share { text-align: left; white-space: pre-wrap; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; background: rgba(0, 0, 0, .25); border-radius: 10px; padding: 10px 12px; margin: 12px 0 0; user-select: text; -webkit-user-select: text; }
+.shareimg { display: block; width: 100%; max-width: 300px; aspect-ratio: 4 / 5; margin: 0 auto 12px; border-radius: 12px; background: #0b1130; box-shadow: 0 8px 30px rgba(0, 0, 0, .45); }
+.list { text-align: left; }
+.prow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.prow span { flex: 1 1 100%; font-size: 13px; color: var(--mute); }
+.prow button { padding: 6px 12px; font-size: 13px; }
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 20; background: #1d2758; border: 1px solid rgba(255, 255, 255, .15); border-radius: 999px; padding: 9px 16px; font-size: 14px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header id="top">
+  <div>
+    <div class="title">Star Battle</div>
+    <div class="sub" id="sub"></div>
+  </div>
+  <div class="timer" id="timer">0:00</div>
+</header>
+<div class="rule" id="rule"></div>
+<main><canvas id="board" aria-label="Puzzle board"></canvas></main>
+<nav id="bar">
+  <button id="undo" data-t="undo">Undo</button>
+  <button id="clear" data-t="clear">Clear</button>
+  <button id="auto">Auto-dots on</button>
+  <button id="help" data-t="help">How to play</button>
+  <button id="showResult" data-t="result" hidden>Result</button>
+</nav>
+<div class="foot" id="foot">
+  <span id="streak"></span>
+  <button class="link" id="today" data-t="today" hidden>Today's puzzle</button>
+  <button class="link" id="practiceBtn" data-t="tests">Test puzzles</button>
+  <button class="link" id="sound">Sound on</button>
+  <button class="link" id="lang">Português</button>
+</div>
+
+<section class="overlay" id="result" hidden>
+  <div class="card">
+    <img id="resCard" class="shareimg" alt="">
+    <div class="muted" id="resStreak"></div>
+    <div class="row"><button class="primary" id="share" data-t="share">Share</button><button id="saveImg" data-t="saveImg">Save image</button></div>
+    <div class="row"><button class="link" id="copyText" data-t="copyText">Copy text</button><button class="link" id="resClose" data-t="close">Close</button></div>
+    <div class="muted small" id="resNext"></div>
+  </div>
+</section>
+
+<section class="overlay" id="howto" hidden>
+  <div class="card">
+    <h2 data-t="howTitle">How to play</h2>
+    <canvas id="howtoCanvas"></canvas>
+    <p id="howtoText"></p>
+    <div class="row"><button id="howtoBack" data-t="back">Back</button><span class="muted" id="howtoStep"></span><button class="primary" id="howtoNext">Next</button></div>
+  </div>
+</section>
+
+<section class="overlay" id="practice" hidden>
+  <div class="card">
+    <h2 data-t="tests">Test puzzles</h2>
+    <p class="muted small" data-t="testsNote">For calibrating difficulty. Times show once solved.</p>
+    <div class="list" id="practiceList"></div>
+    <div class="row"><button id="practiceClose" data-t="close">Close</button></div>
+  </div>
+</section>
+
+<div class="toast" id="toast" hidden></div>
+<script>window.SB_DATA={"daily":{"format":1,"epoch":"2026-12-02","puzzles":[{"id":1,"date":"2026-12-02","n":9,"k":1,"r":"777777771788871111444777733477733333455773355445555555646660555646620555666622555","s":[8,76,59,52,33,10,36,65,21],"b":"medium","g":{"level":3,"score":42,"steps":21}},{"id":2,"date":"2026-12-03","n":9,"k":1,"r":"118888333188883366100882333110022777111007777111047777111444747151454447155554447","s":[17,2,24,31,48,43,54,73,68],"b":"hard","g":{"level":4,"score":42,"steps":19}},{"id":3,"date":"2026-12-04","n":10,"k":1,"r":"5551088999551108191155111811115111111111551116661155536677715333347711533444477753442447475522244447","s":[25,4,17,46,73,92,61,58,39,80],"b":"medium","g":{"level":3,"score":41,"steps":20}},{"id":4,"date":"2026-12-05","n":10,"k":1,"r":"4444442222144447525211144755521634495222663999999266399099996339009999333000999930008899993333888999","s":[49,30,51,72,64,3,96,88,27,15],"b":"hard","g":{"level":5,"score":63,"steps":20}},{"id":5,"date":"2026-12-06","n":10,"k":2,"r":"7778866666778889696657889999665782911966555291133645229111304522111130444211113044421111004444441110","s":[59,47,78,99,2,7,28,10,14,26,32,76,55,63,83,34,40,61,81,95],"b":"medium","g":{"level":3,"score":117,"steps":36}},{"id":6,"date":"2026-12-07","n":8,"k":1,"r":"5553366657733666557336647773311407733322072233220022232202222222","s":[23,29,6,8,49,34,44,59],"b":"easy","g":{"level":1,"score":10,"steps":9}},{"id":7,"date":"2026-12-08","n":8,"k":1,"r":"1155555511177755121675572266777700667777066664440663344466634444","s":[25,10,35,52,40,23,62,5],"b":"medium","g":{"level":3,"score":26,"steps":15}},{"id":8,"date":"2026-12-09","n":9,"k":1,"r":"000448333004448833004488838074448888774444282777442222757444222755661222666666622","s":[68,55,36,2,75,24,17,52,31],"b":"medium","g":{"level":3,"score":21,"steps":13}},{"id":9,"date":"2026-12-10","n":9,"k":1,"r":"221118888221588888255588888225528848222224848222774444226677744666633000666630000","s":[56,49,3,68,19,36,34,80,15],"b":"hard","g":{"level":4,"score":33,"steps":13}},{"id":10,"date":"2026-12-11","n":10,"k":1,"r":"8835555533873333533377773333337733333933777733999977771192227771119622707779922200070994240000000444","s":[67,98,79,46,54,10,31,82,25,3],"b":"medium","g":{"level":3,"score":27,"steps":16}},{"id":11,"date":"2026-12-12","n":10,"k":1,"r":"8899992222888999222288899932228999333522000333552603333335560033336666000331646610001174641111177444","s":[95,80,77,46,61,59,34,3,22,18],"b":"hard","g":{"level":5,"score":75,"steps":21}},{"id":12,"date":"2026-12-13","n":10,"k":2,"r":"8881111115888111111522222115552920217555999001755599000775559999967777333936667733333444473333334447","s":[77,52,21,0,2,73,65,44,24,93,85,81,16,18,69,36,39,57,98,40],"b":"medium","g":{"level":3,"score":81,"steps":30}},{"id":13,"date":"2026-12-14","n":8,"k":1,"r":"2222666622211166221133662223333644773333457700034477000344000000","s":[41,56,35,2,23,29,12,54],"b":"easy","g":{"level":2,"score":19,"steps":13}},{"id":14,"date":"2026-12-15","n":8,"k":1,"r":"6622227760023377610233376600337744003337440444774444477544444775","s":[17,0,11,34,46,63,52,29],"b":"medium","g":{"level":3,"score":27,"steps":15}},{"id":15,"date":"2026-12-16","n":9,"k":1,"r":"777722222777000222787000000780000400880140400881144430811444633818444633888444665","s":[80,69,52,5,40,56,9,21,28],"b":"medium","g":{"level":3,"score":50,"steps":22}},{"id":16,"date":"2026-12-17","n":9,"k":1,"r":"666665555666666855666333855666338855222233888221188888201111448001771444007744444","s":[14,33,21,47,36,67,73,61,8],"b":"hard","g":{"level":5,"score":64,"steps":19}},{"id":17,"date":"2026-12-18","n":10,"k":1,"r":"4441116666444111166842444316380243333338003333388800333388880333338858003338855899993555559999955575","s":[98,77,31,9,56,60,15,23,44,82],"b":"medium","g":{"level":3,"score":31,"steps":17}},{"id":18,"date":"2026-12-19","n":10,"k":1,"r":"2229999999288898996928889889690888886666000880066650000066665550344111555033444135553344413333337111","s":[96,50,1,42,65,84,79,38,17,23],"b":"hard","g":{"level":5,"score":53,"steps":20}},{"id":19,"date":"2026-12-20","n":10,"k":2,"r":"3333333399733333399977666666697760000699777225444972722544441222255445112228545511228855551122285555","s":[75,95,36,22,28,34,49,8,77,97,56,10,14,2,53,83,60,69,81,41],"b":"medium","g":{"level":3,"score":52,"steps":23}},{"id":20,"date":"2026-12-21","n":8,"k":1,"r":"3333333323333333220035372220055421205554111465541144444411144444","s":[44,23,27,38,8,61,49,2],"b":"easy","g":{"level":2,"score":13,"steps":10}},{"id":21,"date":"2026-12-22","n":8,"k":1,"r":"0000000700000001553300112533061122330666424446664444466644446666","s":[7,30,35,41,16,53,58,12],"b":"medium","g":{"level":3,"score":30,"steps":15}},{"id":22,"date":"2026-12-23","n":9,"k":1,"r":"000442333000422443004444433008444333008444337008886637000881677058881677058888777","s":[13,51,68,73,57,20,44,7,27],"b":"medium","g":{"level":3,"score":27,"steps":16}},{"id":23,"date":"2026-12-24","n":9,"k":1,"r":"444111118444411118444444888007448888777255888272265888222266688226663888222633388","s":[27,38,50,7,12,67,55,78,26],"b":"hard","g":{"level":4,"score":50,"steps":21}},{"id":24,"date":"2026-12-25","n":10,"k":1,"r":"3388888111328888811133300800773000000007300660777730006977773556699777556666977799999697779999999477","s":[11,97,25,62,76,89,8,33,54,40],"b":"medium","g":{"level":3,"score":26,"steps":15}},{"id":25,"date":"2026-12-26","n":10,"k":1,"r":"7770000011777770001177777360017777333301845733231184433221118443322211888222999188828891118888811111","s":[42,61,26,55,34,7,78,80,13,99],"b":"hard","g":{"level":4,"score":28,"steps":15}},{"id":26,"date":"2026-12-27","n":10,"k":2,"r":"5555555844558858584466888888946668819994000111944400021199440002779994000277777300023333330002333333","s":[35,20,32,55,0,47,49,12,28,68,74,76,53,93,7,14,61,81,89,96],"b":"medium","g":{"level":3,"score":49,"steps":23}},{"id":27,"date":"2026-12-28","n":8,"k":1,"r":"2555511122277111277771112477710124477311444773336667663666666666","s":[30,16,51,4,15,45,57,34],"b":"easy","g":{"level":1,"score":16,"steps":12}},{"id":28,"date":"2026-12-29","n":8,"k":1,"r":"2222777722777744222734442222045421220055116266551666666566665555","s":[20,37,31,62,10,51,0,41],"b":"medium","g":{"level":3,"score":21,"steps":11}}]},"pool":{"format":1,"puzzles":[{"id":1,"n":8,"k":1,"r":"4330022544400025444000254400075560067775660671116666111166666611","s":[42,1,59,53,36,31,14,16],"b":"easy","g":{"level":2,"score":24,"steps":15}},{"id":2,"n":8,"k":1,"r":"5554433355744433555533335555303266110032661102226111111111111111","s":[10,4,48,25,37,47,22,59],"b":"easy","g":{"level":1,"score":12,"steps":10}},{"id":3,"n":8,"k":1,"r":"5777777155571111547771114477111144477112444672223336002236666222","s":[56,43,53,39,10,25,22,4],"b":"easy","g":{"level":1,"score":12,"steps":10}},{"id":4,"n":8,"k":1,"r":"2222660022226600222226601112225011122250441115503477175037777700","s":[41,56,26,38,20,5,15,51],"b":"medium","g":{"level":3,"score":26,"steps":15}},{"id":5,"n":8,"k":1,"r":"3333312230331111003111110551511655555166577555665445655654666666","s":[57,42,11,55,6,21,24,36],"b":"medium","g":{"level":3,"score":30,"steps":16}},{"id":6,"n":8,"k":1,"r":"2277761422777644727776647777766455576644555500005555500053550000","s":[6,57,8,36,53,42,19,31],"b":"medium","g":{"level":3,"score":20,"steps":12}},{"id":7,"n":8,"k":1,"r":"5555144433511444355444443334440037774422777776267777766677777666","s":[46,31,61,50,11,36,16,1],"b":"hard","g":{"level":4,"score":53,"steps":20}},{"id":8,"n":8,"k":1,"r":"0003666600066666000000660006666402264444222547772555117722555177","s":[3,31,46,13,52,58,33,16],"b":"hard","g":{"level":4,"score":36,"steps":14}},{"id":9,"n":8,"k":1,"r":"3333222233333221333333217665422176644211766642117764441100044111","s":[27,12,53,32,42,57,23,6],"b":"hard","g":{"level":4,"score":52,"steps":18}},{"id":10,"n":9,"k":1,"r":"885555444888522244338222247333622227333622217333622227330077227300007277000007777","s":[43,17,20,48,64,27,60,77,4],"b":"medium","g":{"level":3,"score":29,"steps":16}},{"id":11,"n":9,"k":1,"r":"114777777164475555464777555444735555444833355444888350448823300448222220448222222","s":[19,0,71,38,13,34,57,77,51],"b":"medium","g":{"level":3,"score":38,"steps":20}},{"id":12,"n":9,"k":1,"r":"333777777533337377555233377555222777555562007555662200166622280116622880446662888","s":[54,73,20,8,48,32,43,69,13],"b":"medium","g":{"level":3,"score":37,"steps":20}},{"id":13,"n":9,"k":1,"r":"888888334888833334883333434771333444771554444775504006775500026705500066000000066","s":[61,80,24,13,68,48,29,36,1],"b":"hard","g":{"level":4,"score":33,"steps":14}},{"id":14,"n":9,"k":1,"r":"665555555666555507665550007660000777330000887333008888231008888221048884221144444","s":[75,71,54,37,11,23,4,34,51],"b":"hard","g":{"level":5,"score":68,"steps":18}},{"id":15,"n":9,"k":1,"r":"000444466110044666110444666110444666111116636122777733227777777287777757288777755","s":[43,80,64,47,12,24,27,5,58],"b":"hard","g":{"level":4,"score":54,"steps":17}},{"id":16,"n":10,"k":1,"r":"7774999999774449999977664477997777777779777777789977727788890002258189000225118800055555530055555555","s":[89,22,30,95,61,53,14,47,76,8],"b":"medium","g":{"level":3,"score":42,"steps":22}},{"id":17,"n":10,"k":1,"r":"3333330000333333555833363558887336355588774636658877466668887446666688744661188821166111882211119888","s":[96,80,75,62,41,37,54,13,29,8],"b":"medium","g":{"level":3,"score":42,"steps":21}},{"id":18,"n":10,"k":1,"r":"8888811115998181111599911111009996611000999666660099994440009944400000974440000097773000002273333000","s":[84,71,90,3,19,68,47,55,26,32],"b":"medium","g":{"level":3,"score":31,"steps":18}},{"id":19,"n":10,"k":1,"r":"5550000000557022244057772444405777794944777999996677999999669999996666199999666611119933661111133386","s":[98,86,70,11,24,39,67,42,55,3],"b":"hard","g":{"level":4,"score":36,"steps":15}},{"id":20,"n":10,"k":1,"r":"8844444666888444666688884446668388666666339996660633119960003119977777327777777732555777772225555777","s":[31,90,23,84,55,48,62,6,19,77],"b":"hard","g":{"level":5,"score":63,"steps":21}},{"id":21,"n":10,"k":1,"r":"9555555555995955575569995557756699355577666335447406633344440663334444000114484400028848440022888888","s":[28,87,31,13,74,92,55,60,49,6],"b":"hard","g":{"level":4,"score":51,"steps":21}},{"id":22,"n":10,"k":2,"r":"5555555166558888816655888811665888281132558228333255922222225999200774990000077494444447449999444444","s":[46,7,9,48,68,87,26,29,34,81,95,73,75,93,54,10,12,52,60,31],"b":"medium","g":{"level":3,"score":47,"steps":21}},{"id":23,"n":10,"k":2,"r":"1199934442111993442211199347271888334777188834447718888847751888887755168080755566000077756667777777","s":[9,28,15,23,36,56,44,77,97,64,83,85,2,10,71,91,30,69,48,52],"b":"medium","g":{"level":3,"score":57,"steps":24}},{"id":24,"n":10,"k":2,"r":"6777777557666775775766775555576977773337699877777749988822274499911222449191022244911100224441110022","s":[36,38,55,43,76,97,41,62,83,95,4,24,60,79,12,20,81,19,7,58],"b":"medium","g":{"level":3,"score":57,"steps":23}}]},"howto":{"id":0,"n":5,"k":1,"r":"1114021144213442233422333","s":[4,13,6,22,15],"b":"easy","g":{"level":1,"score":5,"steps":5}}};</script>
+<script>(function () {
+"use strict";
+// ---- core/board.js
+// Puzzle model shared by the generator, both solvers and the clients.
+// Cell index i = r*n + c. Region ids 0..n-1. Solver values: -1 unknown, 0 empty, 1 star.
+// A puzzle: { n, k, regions: Int16Array(n*n), clues?: [[cell, value]], links?: [[a, b]], voids?: [cell] }
+
+const B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
+
+function encodeRegions(regions) {
+  let s = '';
+  for (let i = 0; i < regions.length; i++) s += B36[regions[i]];
+  return s;
+}
+
+function decodeRegions(str) {
+  const out = new Int16Array(str.length);
+  for (let i = 0; i < str.length; i++) {
+    const v = B36.indexOf(str[i]);
+    if (v < 0) throw new Error('bad region char: ' + str[i]);
+    out[i] = v;
+  }
+  return out;
+}
+
+const GEO = new Map();
+
+// Neighbourhoods, lines and 2x2 windows for an n x n grid (cached).
+function geometry(n) {
+  let g = GEO.get(n);
+  if (g) return g;
+  const N = n * n, nb8 = [], nb4 = [], R = new Int16Array(N), C = new Int16Array(N);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const i = r * n + c, a8 = [], a4 = [];
+    R[i] = r; C[i] = c;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const rr = r + dr, cc = c + dc;
+      if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+      a8.push(rr * n + cc);
+      if (!dr || !dc) a4.push(rr * n + cc);
+    }
+    nb8.push(a8); nb4.push(a4);
+  }
+  const rows = [], cols = [], windows = [];
+  for (let r = 0; r < n; r++) { const a = []; for (let c = 0; c < n; c++) a.push(r * n + c); rows.push(a); }
+  for (let c = 0; c < n; c++) { const a = []; for (let r = 0; r < n; r++) a.push(r * n + c); cols.push(a); }
+  for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
+    const i = r * n + c;
+    windows.push([i, i + 1, i + n, i + n + 1]);
+  }
+  g = { n, N, nb8, nb4, R, C, rows, cols, windows };
+  GEO.set(n, g);
+  return g;
+}
+
+function adjacent(g, a, b) {
+  return a !== b && Math.abs(g.R[a] - g.R[b]) <= 1 && Math.abs(g.C[a] - g.C[b]) <= 1;
+}
+
+function regionCells(p) {
+  const out = Array.from({ length: p.n }, () => []);
+  for (let i = 0; i < p.regions.length; i++) out[p.regions[i]].push(i);
+  return out;
+}
+
+// All rules as constraints: exact sums (rows, cols, regions, clue counts), at most one star
+// in every 2x2 window (= stars never touch, diagonals included), and equalities (links).
+function buildModel(p) {
+  const g = geometry(p.n), N = g.N, sums = [];
+  g.rows.forEach((cells, i) => sums.push({ kind: 'row', index: i, cells, target: p.k }));
+  g.cols.forEach((cells, i) => sums.push({ kind: 'col', index: i, cells, target: p.k }));
+  regionCells(p).forEach((cells, i) => sums.push({ kind: 'region', index: i, cells, target: p.k }));
+  const fixed = new Set(p.voids || []);
+  for (const [cell, value] of p.clues || []) {
+    fixed.add(cell);
+    sums.push({ kind: 'clue', index: cell, cells: g.nb8[cell], target: value });
+  }
+  const unitsOf = Array.from({ length: N }, () => []);
+  sums.forEach((u, ui) => { for (const c of u.cells) unitsOf[c].push(ui); });
+  const eqs = (p.links || []).map((l) => [l[0], l[1]]);
+  const eqsOf = Array.from({ length: N }, () => []);
+  for (const e of eqs) { eqsOf[e[0]].push(e); eqsOf[e[1]].push(e); }
+  const byKind = { row: [], col: [], region: [], clue: [] };
+  const unitOfKind = { row: new Int16Array(N), col: new Int16Array(N), region: new Int16Array(N) };
+  sums.forEach((u, ui) => {
+    byKind[u.kind].push(ui);
+    if (u.kind !== 'clue') for (const c of u.cells) unitOfKind[u.kind][c] = ui;
+  });
+  // Order in which techniques scan units: regions first (that is how people read the board).
+  const order = [...byKind.region, ...byKind.row, ...byKind.col, ...byKind.clue];
+  return { n: p.n, k: p.k, N, g, sums, amo: g.windows, eqs, eqsOf, unitsOf, byKind, unitOfKind, order, fixedEmpty: [...fixed] };
+}
+
+function isConnected(cells, n) {
+  if (!cells.length) return false;
+  const g = geometry(n), set = new Set(cells), seen = new Set([cells[0]]), stack = [cells[0]];
+  while (stack.length) {
+    const c = stack.pop();
+    for (const d of g.nb4[c]) if (set.has(d) && !seen.has(d)) { seen.add(d); stack.push(d); }
+  }
+  return seen.size === set.size;
+}
+
+function regionErrors(p) {
+  const errs = [];
+  if (p.regions.length !== p.n * p.n) errs.push('wrong size');
+  for (const r of p.regions) if (r < 0 || r >= p.n) { errs.push('region id out of range'); break; }
+  regionCells(p).forEach((cells, i) => {
+    if (!cells.length) errs.push('region ' + i + ' is empty');
+    else if (!isConnected(cells, p.n)) errs.push('region ' + i + ' is not connected');
+  });
+  return errs;
+}
+
+// Pack record <-> puzzle. Record: { id, n, k, r: regions base36, s: star cells in deduction order, b, g, ...twist }
+function fromRecord(rec) {
+  const p = { id: rec.id, n: rec.n, k: rec.k, regions: decodeRegions(rec.r), order: rec.s.slice(), band: rec.b, grade: rec.g };
+  if (rec.clues) p.clues = rec.clues;
+  if (rec.links) p.links = rec.links;
+  if (rec.voids) p.voids = rec.voids;
+  p.solution = new Uint8Array(rec.n * rec.n);
+  for (const c of rec.s) p.solution[c] = 1;
+  return p;
+}
+
+// ---- core/validate.js
+
+// Checks a player's grid. marks[i]: 0 empty, 1 dot (player says "no star"), 2 star.
+// Returns conflict flags per cell, star counts per unit, full/over units and whether it is solved.
+function checkMarks(p, marks, model = buildModel(p)) {
+  const g = model.g, N = g.N;
+  const badCell = new Uint8Array(N);
+  let conflicts = 0;
+  for (let i = 0; i < N; i++) {
+    if (marks[i] !== 2) continue;
+    for (const j of g.nb8[i]) if (j > i && marks[j] === 2) { badCell[i] = badCell[j] = 1; conflicts++; }
+  }
+  const count = new Int16Array(model.sums.length), over = [], full = [];
+  model.sums.forEach((u, ui) => {
+    let s = 0;
+    for (const c of u.cells) if (marks[c] === 2) s++;
+    count[ui] = s;
+    if (s > u.target) {
+      over.push(ui); conflicts++;
+      for (const c of u.cells) if (marks[c] === 2) badCell[c] = 1;
+    } else if (s === u.target) full.push(ui);
+  });
+  for (const c of model.fixedEmpty) if (marks[c] === 2) { badCell[c] = 1; conflicts++; }
+  let linksOk = true;
+  for (const [a, b] of model.eqs) {
+    if ((marks[a] === 2) !== (marks[b] === 2)) linksOk = false;
+    if ((marks[a] === 2 && marks[b] === 1) || (marks[a] === 1 && marks[b] === 2)) { badCell[a] = badCell[b] = 1; conflicts++; }
+  }
+  const solved = conflicts === 0 && linksOk && full.length === model.sums.length;
+  return { badCell, conflicts, count, over, full, solved };
+}
+
+// Cells a player would dot by hand: neighbours of stars and the rest of full units.
+function autoDots(p, marks, model = buildModel(p)) {
+  const g = model.g, out = new Uint8Array(g.N);
+  for (let i = 0; i < g.N; i++) if (marks[i] === 2) for (const j of g.nb8[i]) out[j] = 1;
+  for (const u of model.sums) {
+    if (u.kind === 'clue') continue;
+    let s = 0;
+    for (const c of u.cells) if (marks[c] === 2) s++;
+    if (s >= u.target) for (const c of u.cells) out[c] = 1;
+  }
+  for (const c of model.fixedEmpty) out[c] = 1;
+  for (let i = 0; i < g.N; i++) if (marks[i] !== 0) out[i] = 0;
+  return out;
+}
+
+// ---- core/daily.js
+// Daily numbering: puzzle #1 falls on the epoch date and the number changes at the player's
+// LOCAL midnight (like Wordle). Day math runs on UTC dates so DST never shifts it.
+
+const DAY_MS = 86400000;
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function parseISO(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return { y, m, d };
+}
+
+function dayNumberUTC(y, m, d) {
+  return Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
+}
+
+function localDayNumber(date = new Date()) {
+  return dayNumberUTC(date.getFullYear(), date.getMonth() + 1, date.getDate());
+}
+
+function dailyIndex(epochISO, date = new Date()) {
+  const e = parseISO(epochISO);
+  return localDayNumber(date) - dayNumberUTC(e.y, e.m, e.d) + 1;
+}
+
+function dateOfIndex(epochISO, index) {
+  const e = parseISO(epochISO);
+  const t = new Date(Date.UTC(e.y, e.m - 1, e.d) + (index - 1) * DAY_MS);
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), weekday: t.getUTCDay() };
+}
+
+function isoOf(o) {
+  return o.y + '-' + String(o.m).padStart(2, '0') + '-' + String(o.d).padStart(2, '0');
+}
+
+// Milliseconds until the next local midnight (for "next puzzle in ...").
+function msToNextLocalMidnight(date = new Date()) {
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  return next - date;
+}
+
+// Weekly plan (weekday 0 = Sunday). First guess; calibrate with real solve times.
+const SCHEDULE = {
+  1: { n: 8, k: 1, band: 'easy' },
+  2: { n: 8, k: 1, band: 'medium' },
+  3: { n: 9, k: 1, band: 'medium' },
+  4: { n: 9, k: 1, band: 'hard' },
+  5: { n: 10, k: 1, band: 'medium' },
+  6: { n: 10, k: 1, band: 'hard' },
+  0: { n: 10, k: 2, band: 'medium' },
+};
+
+// ---- web/i18n.js
+// UI strings. English is the source; Portuguese is here for the first testers. The Android app
+// will add the other languages from the same keys. {name} placeholders are filled by tr().
+
+const I18N = {
+  en: {
+    locale: 'en-US', langName: 'English', other: 'Português',
+    board: 'Puzzle board',
+    star1: '1 star', starK: '{k} stars',
+    rule: '{stars} in every row, column and constellation. Stars never touch, not even diagonally.',
+    undo: 'Undo', clear: 'Clear', clearAgain: 'Tap again to clear',
+    autoOn: 'Auto-dots on', autoOff: 'Auto-dots off',
+    help: 'How to play', result: 'Result', today: "Today's puzzle", tests: 'Test puzzles',
+    soundOn: 'Sound on', soundOff: 'Sound off',
+    streak: 'Streak {n}', streakBest: 'Streak {n} · best {b}',
+    practice: 'Practice', practicePuzzle: 'Practice puzzle', practiceTag: '(practice)',
+    share: 'Share', saveImg: 'Save image', copyText: 'Copy text', close: 'Close',
+    next: 'Next puzzle in {t}', solvedIn: 'SOLVED IN', tagline: 'A new star puzzle every day',
+    copied: 'Copied. Paste it in a chat.', noCopy: 'Could not copy here. Use Save image.',
+    saved: 'Image saved.', noSave: 'Could not save the image here.',
+    newDay: "Today's puzzle is ready.",
+    howTitle: 'How to play', back: 'Back', nextBtn: 'Next', play: 'Play',
+    how1: 'Put {stars} in every row, every column and every constellation (the outlined shapes).',
+    how2: 'Stars never touch each other, not even diagonally. Touching stars turn red.',
+    how3: 'Tap a square once for a dot (no star here), twice for a star, three times to clear. Drag to dot many squares.',
+    testsNote: 'For calibrating difficulty. Times show once solved.',
+    easy: 'easy', medium: 'medium', hard: 'hard', expert: 'expert',
+  },
+  pt: {
+    locale: 'pt-BR', langName: 'Português', other: 'English',
+    board: 'Tabuleiro',
+    star1: '1 estrela', starK: '{k} estrelas',
+    rule: '{stars} em cada linha, coluna e constelação. As estrelas nunca se tocam, nem na diagonal.',
+    undo: 'Desfazer', clear: 'Limpar', clearAgain: 'Toque de novo para limpar',
+    autoOn: 'Auto-pontos ligado', autoOff: 'Auto-pontos desligado',
+    help: 'Como jogar', result: 'Resultado', today: 'Desafio de hoje', tests: 'Desafios de teste',
+    soundOn: 'Som ligado', soundOff: 'Som desligado',
+    streak: 'Sequência {n}', streakBest: 'Sequência {n} · recorde {b}',
+    practice: 'Prática', practicePuzzle: 'Desafio de prática', practiceTag: '(prática)',
+    share: 'Compartilhar', saveImg: 'Salvar imagem', copyText: 'Copiar texto', close: 'Fechar',
+    next: 'Próximo desafio em {t}', solvedIn: 'RESOLVIDO EM', tagline: 'Um desafio de estrelas por dia',
+    copied: 'Copiado. Cole numa conversa.', noCopy: 'Não deu para copiar aqui. Use Salvar imagem.',
+    saved: 'Imagem salva.', noSave: 'Não deu para salvar a imagem aqui.',
+    newDay: 'O desafio de hoje chegou.',
+    howTitle: 'Como jogar', back: 'Voltar', nextBtn: 'Próximo', play: 'Jogar',
+    how1: 'Coloque {stars} em cada linha, cada coluna e cada constelação (as formas contornadas).',
+    how2: 'As estrelas nunca se tocam, nem na diagonal. Estrelas encostadas ficam vermelhas.',
+    how3: 'Toque num quadrado uma vez para marcar um ponto (aqui não tem estrela), duas para pôr uma estrela e três para limpar. Arraste para marcar vários pontos.',
+    testsNote: 'Para calibrar a dificuldade. O tempo aparece quando você resolve.',
+    easy: 'fácil', medium: 'médio', hard: 'difícil', expert: 'expert',
+  },
+};
+
+let LANG = 'en';
+
+function pickLang(saved) {
+  if (saved && I18N[saved]) return saved;
+  const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']);
+  return list.some((l) => /^pt\b/i.test(l)) ? 'pt' : 'en';
+}
+
+function tr(key, vars) {
+  const s = (I18N[LANG] && I18N[LANG][key]) ?? I18N.en[key] ?? key;
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : s;
+}
+
+function starsText(k) { return k === 1 ? tr('star1') : tr('starK', { k }); }
+
+// Calendar date of a daily, written in the current language (computed in UTC: no time-zone drift).
+function fmtDay(y, m, d, long) {
+  const opts = long ? { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' } : { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' };
+  try { return new Intl.DateTimeFormat(tr('locale'), opts).format(new Date(Date.UTC(y, m - 1, d))); }
+  catch (e) { return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+}
+
+// ---- web/render.js
+// Night-sky board renderer (canvas 2D). Regions are drawn as constellations: each has a few faint
+// decorative stars that join the player's star(s) with lines when the region is complete.
+// Decorative stars sit off-centre and never depend on the solution, so they give nothing away.
+
+// Each constellation is a soft nebula: a tint laid thinly over the dark sky plus a few glows.
+// Flat, bright panes would read as stained glass (a look we must not use), so tints stay low-alpha.
+// Hue alone is not enough this dark, so neighbours are picked far apart in OKLab (as blended).
+const SKY_BASE = '#070c24';
+const SKY_PALETTE = ['#4a5bd6', '#2fa3b3', '#a64fc0', '#3aa374', '#c2466e', '#4f86d6', '#7a5ce0', '#c99a4a', '#2d77b8', '#b277b8', '#8aa344', '#5a6fa8'];
+
+function skyRgb(hex) { return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); }
+
+function skyLab(rgb) {
+  const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+
+function skyHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
+function skyRand(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// One palette colour per region (unique while there are enough), neighbours as far apart as possible.
+// The palette rotation depends on the puzzle, so different days get different skies.
+function skyColors(p, seed) {
+  const n = p.n, adj = Array.from({ length: n }, () => new Set());
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const a = p.regions[r * n + c];
+    if (c + 1 < n) { const b = p.regions[r * n + c + 1]; if (a !== b) { adj[a].add(b); adj[b].add(a); } }
+    if (r + 1 < n) { const b = p.regions[(r + 1) * n + c]; if (a !== b) { adj[a].add(b); adj[b].add(a); } }
+  }
+  const P = SKY_PALETTE.length, rot = seed % P, base = skyRgb(SKY_BASE);
+  const pal = SKY_PALETTE.map((_, i) => skyRgb(SKY_PALETTE[(i + rot) % P]));
+  const lab = pal.map((c) => skyLab(c.map((v, j) => v * 0.32 + base[j] * 0.68)));
+  const order = [...Array(n).keys()].sort((a, b) => adj[b].size - adj[a].size || a - b);
+  const pick = new Array(n).fill(-1), used = new Set();
+  for (const r of order) {
+    let best = -1, bestScore = -Infinity;
+    for (let i = 0; i < P; i++) {
+      if (used.has(i) && used.size < P) continue;
+      let minD = 1;
+      for (const o of adj[r]) if (pick[o] >= 0) minD = Math.min(minD, Math.hypot(lab[i][0] - lab[pick[o]][0], lab[i][1] - lab[pick[o]][1], lab[i][2] - lab[pick[o]][2]));
+      if (minD > bestScore + 1e-9) { bestScore = minD; best = i; }
+    }
+    pick[r] = best; used.add(best);
+  }
+  return pick.map((i) => pal[i]);
+}
+
+// Minimum spanning tree (Prim) over points [[x, y], ...] -> [[i, j], ...]
+function skyTree(points) {
+  const n = points.length, inT = new Array(n).fill(false), dist = new Array(n).fill(Infinity), from = new Array(n).fill(-1), edges = [];
+  if (!n) return edges;
+  dist[0] = 0;
+  for (let it = 0; it < n; it++) {
+    let u = -1;
+    for (let i = 0; i < n; i++) if (!inT[i] && (u < 0 || dist[i] < dist[u])) u = i;
+    inT[u] = true;
+    if (from[u] >= 0) edges.push([from[u], u]);
+    for (let v = 0; v < n; v++) {
+      if (inT[v]) continue;
+      const d = Math.hypot(points[u][0] - points[v][0], points[u][1] - points[v][1]);
+      if (d < dist[v]) { dist[v] = d; from[v] = u; }
+    }
+  }
+  return edges;
+}
+
+function skyStarPath(g, x, y, R, r) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R;
+    g.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+  }
+  g.closePath();
+}
+
+function skySprite(size, draw) {
+  const c = document.createElement('canvas');
+  c.width = c.height = Math.max(2, Math.ceil(size));
+  draw(c.getContext('2d'), c.width);
+  return c;
+}
+
+function createRenderer(canvas, opts = {}) {
+  const ctx = canvas.getContext('2d');
+  const still = !!opts.still;
+  let p = null, n = 0, px = 300, pad = 0, cs = 0, dpr = 1;
+  let layer = null, spr = null, hues = [], deco = [], dust = [];
+  let marks = null, auto = null, check = null, lit = [];
+  const litSince = new Map(), pops = new Map();
+  let winStart = 0, winTree = null, winPts = null, raf = 0, lastDraw = 0;
+
+  function center(i) { return [pad + (i % n + 0.5) * cs, pad + (Math.floor(i / n) + 0.5) * cs]; }
+
+  function setPuzzle(puz) {
+    p = puz; n = p.n;
+    const seed = skyHash(String(p.id) + ':' + Array.from(p.regions).join(''));
+    hues = skyColors(p, seed);
+    const rnd = skyRand(seed);
+    const cells = Array.from({ length: n }, () => []);
+    p.regions.forEach((r, i) => cells[r].push(i));
+    deco = [];
+    cells.forEach((list, r) => {
+      const count = list.length <= 3 ? 1 : list.length <= 9 ? 2 : 3;
+      const pool = list.slice();
+      for (let j = 0; j < count && pool.length; j++) {
+        const cell = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+        const ang = rnd() * Math.PI * 2, rad = 0.3 + rnd() * 0.1;
+        deco.push({ region: r, cell, fx: 0.5 + Math.cos(ang) * rad, fy: 0.5 + Math.sin(ang) * rad, size: 0.6 + rnd() * 0.5, phase: rnd() * 6.3, speed: 0.6 + rnd() * 0.9 });
+      }
+    });
+    dust = [];
+    for (let j = 0; j < n * n * 1.6; j++) dust.push({ x: rnd(), y: rnd(), r: 0.012 + rnd() * 0.02, a: 0.08 + rnd() * 0.22 });
+    litSince.clear(); pops.clear(); winStart = 0; winTree = null;
+    marks = new Uint8Array(n * n); auto = null; check = null; lit = new Array(n).fill(false);
+    build();
+  }
+
+  function resize(cssSize) {
+    dpr = opts.pixelRatio || Math.min(window.devicePixelRatio || 1, 3);
+    px = Math.round(cssSize * dpr);
+    canvas.width = canvas.height = px;
+    canvas.style.width = canvas.style.height = cssSize + 'px';
+    build();
+  }
+
+  function build() {
+    if (!p) return;
+    pad = Math.round(px * 0.014) + 2;
+    cs = (px - 2 * pad) / n;
+    spr = {
+      star: skySprite(cs * 1.7, (g, s) => drawStarSprite(g, s, ['#fffdf4', '#ffe3a3', '#f3b75a'], 'rgba(255,205,110,')),
+      bad: skySprite(cs * 1.7, (g, s) => drawStarSprite(g, s, ['#fff1f1', '#ff9aa6', '#e5485d'], 'rgba(255,90,110,')),
+      glow: skySprite(cs * 0.9, (g, s) => {
+        const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+        gr.addColorStop(0, 'rgba(210,225,255,0.9)'); gr.addColorStop(0.25, 'rgba(170,195,255,0.35)'); gr.addColorStop(1, 'rgba(150,180,255,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, s, s);
+      }),
+    };
+    layer = document.createElement('canvas');
+    layer.width = layer.height = px;
+    drawStatic(layer.getContext('2d'));
+    if (still) draw(0);
+  }
+
+  function drawStarSprite(g, s, stops, glowRgb) {
+    const c = s / 2;
+    const gr = g.createRadialGradient(c, c, 0, c, c, c);
+    gr.addColorStop(0, glowRgb + '0.55)'); gr.addColorStop(0.35, glowRgb + '0.18)'); gr.addColorStop(1, glowRgb + '0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    const R = s * 0.2, fill = g.createRadialGradient(c, c - R * 0.2, 0, c, c, R * 1.1);
+    fill.addColorStop(0, stops[0]); fill.addColorStop(0.55, stops[1]); fill.addColorStop(1, stops[2]);
+    skyStarPath(g, c, c + R * 0.06, R, R * 0.46);
+    g.fillStyle = fill; g.fill();
+    g.lineWidth = Math.max(1, s * 0.012); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.stroke();
+  }
+
+  function drawStatic(g) {
+    const N = n * n, inner = px - 2 * pad;
+    g.fillStyle = '#060a1c'; g.fillRect(0, 0, px, px);
+    g.fillStyle = SKY_BASE; g.fillRect(pad, pad, inner, inner);
+    const cellsOf = Array.from({ length: n }, () => []);
+    for (let i = 0; i < N; i++) cellsOf[p.regions[i]].push(i);
+    const rnd = skyRand(skyHash('nebula:' + p.id + ':' + Array.from(p.regions).join('')));
+    for (let r = 0; r < n; r++) {
+      const [R, G, B] = hues[r], list = cellsOf[r], clip = new Path2D();
+      for (const i of list) clip.rect(Math.floor(pad + (i % n) * cs), Math.floor(pad + Math.floor(i / n) * cs), Math.ceil(cs) + 1, Math.ceil(cs) + 1);
+      g.save(); g.clip(clip);
+      g.fillStyle = `rgba(${R},${G},${B},0.2)`; g.fillRect(pad, pad, inner, inner);
+      const blobs = Math.min(4, 1 + Math.floor(list.length / 4));
+      for (let j = 0; j < blobs; j++) {
+        const [x, y] = center(list[Math.floor(rnd() * list.length)]), rad = cs * (1.1 + rnd() * 1.1);
+        const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+        gr.addColorStop(0, `rgba(${R},${G},${B},0.3)`); gr.addColorStop(1, `rgba(${R},${G},${B},0)`);
+        g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      }
+      g.restore();
+    }
+    const shade = g.createLinearGradient(0, 0, px, px);
+    shade.addColorStop(0, 'rgba(255,255,255,0.04)'); shade.addColorStop(1, 'rgba(0,0,10,0.2)');
+    g.fillStyle = shade; g.fillRect(pad, pad, px - 2 * pad, px - 2 * pad);
+    for (const d of dust) {
+      g.fillStyle = `rgba(225,232,255,${d.a})`;
+      g.beginPath(); g.arc(pad + d.x * (px - 2 * pad), pad + d.y * (px - 2 * pad), Math.max(0.6, d.r * cs), 0, 6.3); g.fill();
+    }
+    g.strokeStyle = 'rgba(175,195,255,0.11)'; g.lineWidth = Math.max(1, dpr * 0.8);
+    g.beginPath();
+    for (let k = 1; k < n; k++) {
+      const t = pad + k * cs;
+      g.moveTo(pad, t); g.lineTo(px - pad, t); g.moveTo(t, pad); g.lineTo(t, px - pad);
+    }
+    g.stroke();
+    g.lineCap = 'round';
+    g.strokeStyle = 'rgba(205,218,255,0.92)';
+    g.lineWidth = Math.max(2, cs * 0.06);
+    g.shadowColor = 'rgba(110,150,255,0.9)'; g.shadowBlur = cs * 0.22;
+    g.beginPath();
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const i = r * n + c, x = pad + c * cs, y = pad + r * cs;
+      if (c + 1 < n && p.regions[i] !== p.regions[i + 1]) { g.moveTo(x + cs, y); g.lineTo(x + cs, y + cs); }
+      if (r + 1 < n && p.regions[i] !== p.regions[i + n]) { g.moveTo(x, y + cs); g.lineTo(x + cs, y + cs); }
+    }
+    g.rect(pad, pad, px - 2 * pad, px - 2 * pad);
+    g.stroke();
+    g.shadowBlur = 0;
+  }
+
+  function computeLit(now) {
+    const k = p.k, count = new Array(n).fill(0), bad = new Array(n).fill(false);
+    for (let i = 0; i < n * n; i++) if (marks[i] === 2) { count[p.regions[i]]++; if (check && check.badCell[i]) bad[p.regions[i]] = true; }
+    for (let r = 0; r < n; r++) {
+      const on = count[r] === k && !bad[r];
+      if (on && !lit[r]) litSince.set(r, now);
+      if (!on) litSince.delete(r);
+      lit[r] = on;
+    }
+  }
+
+  function setState(m, ck, au) {
+    marks = m; check = ck; auto = au;
+    computeLit(performance.now());
+    if (still) draw(0);
+  }
+
+  function pop(cell) { pops.set(cell, performance.now()); }
+
+  function regionLines(r, now, alpha) {
+    const pts = [];
+    for (let i = 0; i < n * n; i++) if (marks[i] === 2 && p.regions[i] === r) pts.push(center(i));
+    for (const d of deco) if (d.region === r) pts.push([pad + (d.cell % n + d.fx) * cs, pad + (Math.floor(d.cell / n) + d.fy) * cs]);
+    if (pts.length < 2) return;
+    ctx.strokeStyle = `rgba(185,205,255,${0.75 * alpha})`;
+    ctx.lineWidth = Math.max(1.2, cs * 0.032);
+    ctx.beginPath();
+    for (const [a, b] of skyTree(pts)) { ctx.moveTo(pts[a][0], pts[a][1]); ctx.lineTo(pts[b][0], pts[b][1]); }
+    ctx.stroke();
+  }
+
+  function draw(now) {
+    if (!p || !layer) return;
+    ctx.clearRect(0, 0, px, px);
+    ctx.drawImage(layer, 0, 0);
+    const N = n * n;
+    // constellation lines for complete regions
+    for (let r = 0; r < n; r++) {
+      if (!lit[r]) continue;
+      const a = still ? 1 : Math.min(1, (now - (litSince.get(r) || 0)) / 450);
+      regionLines(r, now, a);
+    }
+    // decorative stars
+    for (const d of deco) {
+      const x = pad + (d.cell % n + d.fx) * cs, y = pad + (Math.floor(d.cell / n) + d.fy) * cs;
+      const tw = still ? 0.5 : 0.5 + 0.5 * Math.sin(now * 0.0017 * d.speed + d.phase);
+      const on = lit[d.region];
+      const s = cs * (on ? 0.5 : 0.36) * d.size;
+      ctx.globalAlpha = on ? 1 : 0.28 + 0.3 * tw;
+      ctx.drawImage(spr.glow, x - s, y - s, s * 2, s * 2);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = on ? 'rgba(255,255,255,0.95)' : `rgba(220,230,255,${0.35 + 0.35 * tw})`;
+      ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, cs * 0.032 * d.size), 0, 6.3); ctx.fill();
+    }
+    // winning constellation across the whole sky
+    if (winTree) {
+      const t = still ? 1 : Math.min(1, (now - winStart) / 1300);
+      const show = t * winTree.length;
+      ctx.strokeStyle = 'rgba(255,221,150,0.9)';
+      ctx.lineWidth = Math.max(1.5, cs * 0.045);
+      ctx.shadowColor = 'rgba(255,200,110,0.9)'; ctx.shadowBlur = cs * 0.25;
+      ctx.beginPath();
+      winTree.forEach(([a, b], idx) => {
+        if (idx > show) return;
+        const f = Math.min(1, show - idx);
+        const A = winPts[a], B = winPts[b];
+        ctx.moveTo(A[0], A[1]); ctx.lineTo(A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f);
+      });
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    // marks
+    const dotR = Math.max(2.2 * dpr, cs * 0.08), autoR = Math.max(1.6 * dpr, cs * 0.06);
+    for (let i = 0; i < N; i++) {
+      const v = marks[i];
+      if (v === 0 && !(auto && auto[i])) continue;
+      const [x, y] = center(i);
+      if (v === 1) {
+        ctx.fillStyle = 'rgba(215,225,255,0.8)';
+        ctx.beginPath(); ctx.arc(x, y, dotR, 0, 6.3); ctx.fill();
+      } else if (v === 0) {
+        ctx.fillStyle = 'rgba(205,215,255,0.38)';
+        ctx.beginPath(); ctx.arc(x, y, autoR, 0, 6.3); ctx.fill();
+      } else {
+        const bad = check && check.badCell[i];
+        let sc = 1;
+        const t0 = pops.get(i);
+        if (t0 !== undefined && !still) {
+          const t = (now - t0) / 260;
+          if (t >= 1) pops.delete(i); else sc = 1 + 0.35 * Math.sin(t * Math.PI) * (1 - t);
+        }
+        if (bad && !still) sc *= 1 + 0.06 * Math.sin(now * 0.012);
+        if (winTree && !still) sc *= 1 + 0.12 * Math.max(0, Math.sin((now - winStart) * 0.006 - i * 0.15));
+        const s = cs * 1.7 * sc;
+        ctx.drawImage(bad ? spr.bad : spr.star, x - s / 2, y - s / 2, s, s);
+      }
+    }
+    // shimmer sweep at the win
+    if (winTree && !still) {
+      const t = (now - winStart) / 1100;
+      if (t < 1.2) {
+        const w = px * 0.35, pos = -w + t * (px * 2 + w);
+        const gr = ctx.createLinearGradient(pos - w, pos - w, pos, pos);
+        gr.addColorStop(0, 'rgba(255,240,200,0)'); gr.addColorStop(0.5, 'rgba(255,240,200,0.22)'); gr.addColorStop(1, 'rgba(255,240,200,0)');
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = gr; ctx.fillRect(0, 0, px, px);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+  }
+
+  function animating(now) {
+    if (pops.size) return true;
+    if (winTree && now - winStart < 2600) return true;
+    for (const t of litSince.values()) if (now - t < 500) return true;
+    return false;
+  }
+
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    if (!animating(now) && now - lastDraw < 66) return; // idle: ~15 fps is enough for the twinkle
+    lastDraw = now;
+    draw(now);
+  }
+  if (!still) raf = requestAnimationFrame(loop);
+
+  function win(instant = false) {
+    winPts = [];
+    for (let i = 0; i < n * n; i++) if (marks[i] === 2) winPts.push(center(i));
+    winTree = skyTree(winPts);
+    winStart = instant ? performance.now() - 5000 : performance.now();
+    if (still) draw(0);
+    return instant ? 0 : 1500;
+  }
+
+  function cellAt(clientX, clientY) {
+    if (!p) return -1;
+    const rect = canvas.getBoundingClientRect();
+    const x = (clientX - rect.left) * (px / rect.width), y = (clientY - rect.top) * (px / rect.height);
+    const c = Math.floor((x - pad) / cs), r = Math.floor((y - pad) / cs);
+    if (c < 0 || r < 0 || c >= n || r >= n) return -1;
+    return r * n + c;
+  }
+
+  function destroy() { cancelAnimationFrame(raf); }
+
+  // Every constellation lit with its decorative stars only: the share picture. No player star is
+  // drawn, so it shows the puzzle everyone gets that day, never the answer.
+  function skyOnly() {
+    marks = new Uint8Array(n * n); auto = null; check = null; winTree = null;
+    lit = new Array(n).fill(true); litSince.clear();
+    draw(0);
+  }
+
+  return { setPuzzle, resize, setState, pop, win, cellAt, destroy, skyOnly, litCount: () => lit.filter(Boolean).length };
+}
+
+// ---- web/card.js
+// Share card: a 1080×1350 picture (fits chat apps and stories) with the day's sky, the solve time
+// and a strip of moons that fill as the stars went in. Spoiler-free by construction: the sky is drawn
+// by renderer.skyOnly(), which shows the regions and their decorative stars, never a player star.
+
+const CARD_FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+// Moon phase f in [0, 1] (0 new, 1 full), waxing from the right.
+function cardMoon(g, x, y, r, f) {
+  g.save();
+  g.fillStyle = '#18204a';
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(200,215,255,0.28)'; g.lineWidth = 2; g.stroke();
+  if (f > 0.001) {
+    const lit = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+    lit.addColorStop(0, '#fff7dc'); lit.addColorStop(1, '#f0bf62');
+    g.fillStyle = lit;
+    g.shadowColor = 'rgba(255,200,110,0.55)'; g.shadowBlur = r * 0.8;
+    g.beginPath();
+    if (f >= 0.999) g.arc(x, y, r, 0, Math.PI * 2);
+    else {
+      g.arc(x, y, r, -Math.PI / 2, Math.PI / 2, false);                       // lit limb, top to bottom
+      g.ellipse(x, y, r * Math.abs(1 - 2 * f), r, 0, Math.PI / 2, -Math.PI / 2, f < 0.5); // terminator back up
+    }
+    g.fill();
+  }
+  g.restore();
+}
+
+// Centred text with letter spacing (em of the current font size).
+function cardSpaced(g, text, x, y, em) {
+  const size = parseFloat((g.font.match(/(\d+(?:\.\d+)?)px/) || [0, 30])[1]);
+  const sp = size * em;
+  const chars = Array.from(text);
+  const widths = chars.map((ch) => g.measureText(ch).width);
+  const total = widths.reduce((a, b) => a + b, 0) + sp * (chars.length - 1);
+  const align = g.textAlign;
+  g.textAlign = 'left';
+  let cx = x - total / 2;
+  chars.forEach((ch, i) => { g.fillText(ch, cx, y); cx += widths[i] + sp; });
+  g.textAlign = align;
+}
+
+function cardRoundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+
+// o = { p, title, sub, label, time, moons: [f x8], footer }
+function makeCardCanvas(o) {
+  const W = 1080, H = 1350;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1a2456'); bg.addColorStop(0.45, '#0b1130'); bg.addColorStop(1, '#050817');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const rnd = skyRand(skyHash('card:' + o.p.id + ':' + o.p.n));
+  for (let i = 0; i < 170; i++) {
+    g.fillStyle = `rgba(220,230,255,${(0.12 + rnd() * 0.5).toFixed(2)})`;
+    g.beginPath(); g.arc(rnd() * W, rnd() * H, 0.6 + rnd() * 1.7, 0, Math.PI * 2); g.fill();
+  }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#ffd98a'; g.font = `600 44px ${CARD_FONT}`;
+  cardSpaced(g, o.title, W / 2, 98, 0.34);
+  g.fillStyle = '#9aa6d6'; g.font = `400 32px ${CARD_FONT}`;
+  g.fillText(o.sub, W / 2, 150);
+
+  const S = 820, X = (W - S) / 2, Y = 192;
+  const sky = document.createElement('canvas');
+  const r = createRenderer(sky, { still: true, pixelRatio: 1 });
+  r.setPuzzle(o.p); r.resize(S); r.skyOnly();
+  g.save(); g.shadowColor = 'rgba(90,130,255,0.5)'; g.shadowBlur = 70;
+  cardRoundRect(g, X, Y, S, S, 26); g.fillStyle = '#070c24'; g.fill(); g.restore();
+  g.save(); cardRoundRect(g, X, Y, S, S, 26); g.clip(); g.drawImage(sky, X, Y, S, S); g.restore();
+  r.destroy();
+
+  g.fillStyle = '#8e98c8'; g.font = `500 26px ${CARD_FONT}`;
+  cardSpaced(g, o.label, W / 2, 1084, 0.22);
+  g.fillStyle = '#ffd98a'; g.font = `600 104px ${CARD_FONT}`;
+  g.fillText(o.time, W / 2, 1186);
+  const gap = 62, x0 = W / 2 - (o.moons.length - 1) * gap / 2;
+  o.moons.forEach((f, i) => cardMoon(g, x0 + i * gap, 1240, 22, f));
+  g.fillStyle = '#8e98c8'; g.font = `400 28px ${CARD_FONT}`;
+  g.fillText(o.footer, W / 2, 1312);
+  return c;
+}
+
+function canvasBlob(c) {
+  return new Promise((resolve) => {
+    if (c.toBlob) c.toBlob((b) => resolve(b), 'image/jpeg', 0.9); // JPEG: the nebulae make a PNG weigh ~1.2 MB
+    else resolve(null);
+  });
+}
+
+// ---- web/app.js
+// Star Battle Daily: web client (first playable).
+// Data comes inlined as window.SB_DATA = { daily: {epoch, puzzles}, pool: {puzzles}, howto }.
+
+const SB_TITLE = 'Star Battle';
+const SB_KEY = 'sbd.v1';
+const DATA = window.SB_DATA;
+const $ = (id) => document.getElementById(id);
+
+const S = (() => {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(SB_KEY)) || {}; } catch (e) { s = {}; }
+  s.settings = Object.assign({ autoDots: true, sound: true, vibrate: true }, s.settings || {});
+  s.progress = s.progress || {};
+  s.streak = s.streak || { cur: 0, best: 0, last: 0 };
+  s.history = s.history || {};
+  return s;
+})();
+function saveStore() { try { localStorage.setItem(SB_KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } }
+
+// ---------- sound: soft synthesized bells (placeholder until the Node-rendered set) ----------
+const Sound = (() => {
+  let ac = null, master = null;
+  function ensure() {
+    if (!S.settings.sound) return null;
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC(); master = ac.createGain(); master.gain.value = 0.55; master.connect(ac.destination);
+    }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
+  }
+  function bell(freq, delay, dur, gain) {
+    const c = ensure(); if (!c) return;
+    const t = c.currentTime + (delay || 0);
+    for (const [mul, g, d] of [[1, 1, 1], [2.0, 0.22, 0.45], [3.01, 0.07, 0.25]]) {
+      const o = c.createOscillator(), v = c.createGain();
+      o.type = 'sine'; o.frequency.value = freq * mul;
+      v.gain.setValueAtTime(0, t);
+      v.gain.linearRampToValueAtTime(gain * g, t + 0.005);
+      v.gain.exponentialRampToValueAtTime(0.0001, t + dur * d);
+      o.connect(v); v.connect(master);
+      o.start(t); o.stop(t + dur * d + 0.05);
+    }
+  }
+  const PENTA = [0, 2, 4, 7, 9];
+  const note = (i) => 392 * Math.pow(2, (Math.floor(i / 5) * 12 + PENTA[((i % 5) + 5) % 5]) / 12);
+  return {
+    // Phones allow audio only after a completed tap: the first pointerdown may be silent, so resume on pointerup.
+    wake() { if (ac && ac.state === 'suspended') ac.resume().catch(() => {}); },
+    dot() { bell(2093, 0, 0.07, 0.035); },
+    star(i) { bell(note(i), 0, 1.1, 0.11); },
+    lit(i) { bell(note(i + 5), 0, 1.4, 0.07); bell(note(i + 7), 0.08, 1.4, 0.06); },
+    bad() { bell(147, 0, 0.35, 0.09); },
+    win() { [0, 2, 4, 5, 7, 10].forEach((d, i) => bell(note(d + 2), i * 0.1, 2.2, 0.085)); },
+  };
+})();
+
+function buzz(pattern) {
+  if (!S.settings.vibrate || !navigator.vibrate) return;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // Chrome blocks it before the first tap
+  try { navigator.vibrate(pattern); } catch (e) { /* ignore */ }
+}
+
+function fmtTime(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60);
+  return m + ':' + String(s % 60).padStart(2, '0');
+}
+
+// ---------- game state ----------
+let game = null, renderer = null, drag = null;
+
+function elapsed() { return game.elapsed + (game.running ? performance.now() - game.startedAt : 0); }
+function startClock() { if (!game.running && !game.done) { game.running = true; game.startedAt = performance.now(); } }
+function pauseClock() { if (game && game.running) { game.elapsed += performance.now() - game.startedAt; game.running = false; } }
+
+function persist() {
+  if (!game) return;
+  S.progress[game.key] = { m: Array.from(game.marks).join(''), e: Math.round(elapsed()), done: game.done, t: game.time, tl: game.timeline };
+  saveStore();
+}
+
+function loadPuzzle(kind, rec) {
+  if (game) { pauseClock(); persist(); }
+  const p = fromRecord(rec), model = buildModel(p), N = p.n * p.n;
+  const key = (kind === 'daily' ? 'd' : 'p') + rec.id;
+  game = { kind, rec, p, model, key, N, marks: new Uint8Array(N), elapsed: 0, running: false, startedAt: 0, done: false, time: 0, undo: [], timeline: [], check: null };
+  const saved = S.progress[key];
+  if (saved) {
+    for (let i = 0; i < N && i < saved.m.length; i++) game.marks[i] = +saved.m[i];
+    game.elapsed = saved.e || 0; game.done = !!saved.done; game.time = saved.t || 0; game.timeline = saved.tl || [];
+  }
+  renderer.setPuzzle(p);
+  layout();
+  refresh(true);
+  if (game.done) renderer.win(true);
+  updateHeader();
+  updateButtons();
+}
+
+function litRegions(check) {
+  let lit = 0;
+  const p = game.p, bad = new Array(p.n).fill(false), cnt = new Array(p.n).fill(0);
+  for (let i = 0; i < game.N; i++) if (game.marks[i] === 2) { cnt[p.regions[i]]++; if (check.badCell[i]) bad[p.regions[i]] = true; }
+  for (let r = 0; r < p.n; r++) if (cnt[r] === p.k && !bad[r]) lit++;
+  return lit;
+}
+
+function refresh(quiet) {
+  const before = game.check ? litRegions(game.check) : 0;
+  const check = checkMarks(game.p, game.marks, game.model);
+  game.check = check;
+  renderer.setState(game.marks, check, S.settings.autoDots ? autoDots(game.p, game.marks, game.model) : null);
+  if (!quiet && litRegions(check) > before && !check.solved) Sound.lit(before);
+  if (check.solved && !game.done && !quiet) win();
+}
+
+function recordTimeline() {
+  const sol = game.p.solution;
+  let correct = 0;
+  for (let i = 0; i < game.N; i++) if (game.marks[i] === 2 && sol[i]) correct++;
+  const last = game.timeline[game.timeline.length - 1];
+  if (!last || last[1] !== correct) game.timeline.push([Math.round(elapsed()), correct]);
+}
+
+function commit(before) {
+  if (!before.length) return;
+  game.undo.push(before);
+  if (game.undo.length > 400) game.undo.shift();
+  startClock();
+  recordTimeline();
+  refresh(false);
+  persist();
+  updateButtons();
+}
+
+function tap(cell) {
+  const v = game.marks[cell], nv = v === 0 ? 1 : v === 1 ? 2 : 0;
+  game.marks[cell] = nv;
+  commit([[cell, v]]);
+  if (nv === 2) {
+    renderer.pop(cell);
+    if (game.check.badCell[cell]) { Sound.bad(); buzz([10, 40, 10]); }
+    else { Sound.star(Math.floor(cell / game.p.n)); buzz(12); }
+  } else if (nv === 1) { Sound.dot(); buzz(4); }
+}
+
+function undo() {
+  if (!game || game.done) return;
+  const last = game.undo.pop();
+  if (!last) return;
+  for (const [c, v] of last) game.marks[c] = v;
+  recordTimeline();
+  refresh(true);
+  persist();
+  updateButtons();
+}
+
+function clearBoard() {
+  if (!game || game.done) return;
+  const before = [];
+  for (let i = 0; i < game.N; i++) if (game.marks[i]) { before.push([i, game.marks[i]]); game.marks[i] = 0; }
+  commit(before);
+}
+
+// ---------- input: tap cycles empty -> dot -> star; drag paints dots (starting on a dot erases) ----------
+function cellsBetween(a, b) {
+  const n = game.p.n, out = [];
+  const ar = Math.floor(a / n), ac = a % n, br = Math.floor(b / n), bc = b % n;
+  const steps = Math.max(Math.abs(br - ar), Math.abs(bc - ac));
+  for (let s = 1; s <= steps; s++) out.push(Math.round(ar + (br - ar) * s / steps) * n + Math.round(ac + (bc - ac) * s / steps));
+  return out;
+}
+
+function paint(cell) {
+  const v = game.marks[cell];
+  if (drag.mode === 'dot' && v === 0) { drag.before.set(cell, 0); game.marks[cell] = 1; }
+  else if (drag.mode === 'erase' && v === 1) { drag.before.set(cell, 1); game.marks[cell] = 0; }
+  else return;
+  refresh(true);
+}
+
+function bindInput(canvas) {
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!game || game.done || drag) return;
+    const cell = renderer.cellAt(e.clientX, e.clientY);
+    if (cell < 0) return;
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    drag = { id: e.pointerId, start: cell, last: cell, moved: false, mode: game.marks[cell] === 1 ? 'erase' : 'dot', before: new Map() };
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const cell = renderer.cellAt(e.clientX, e.clientY);
+    if (cell < 0 || cell === drag.last) return;
+    if (!drag.moved) { drag.moved = true; paint(drag.start); }
+    for (const c of cellsBetween(drag.last, cell)) paint(c);
+    drag.last = cell;
+  });
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (e.type === 'pointercancel') { for (const [c, v] of d.before) game.marks[c] = v; refresh(true); return; }
+    if (!d.moved) tap(d.start);
+    else if (d.before.size) { commit([...d.before]); Sound.dot(); buzz(6); }
+  };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  window.addEventListener('pointerup', Sound.wake, { passive: true });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+// ---------- win, streak, share ----------
+function win() {
+  game.done = true;
+  pauseClock();
+  game.time = Math.round(game.elapsed);
+  game.timeline.push([game.time, game.p.order.length]);
+  if (game.kind === 'daily') {
+    const id = game.rec.id, st = S.streak;
+    if (st.last !== id) {
+      st.cur = st.last === id - 1 ? st.cur + 1 : 1;
+      st.last = id;
+      st.best = Math.max(st.best, st.cur);
+    }
+    S.history[id] = Math.floor(game.time / 1000);
+  }
+  persist();
+  updateButtons();
+  Sound.win();
+  buzz([18, 70, 18, 70, 40]);
+  setTimeout(showResult, renderer.win() + 250);
+}
+
+function currentStreak() {
+  const st = S.streak, today = todayIndex();
+  return st.last >= today - 1 ? st.cur : 0;
+}
+
+// How full the sky was at each eighth of the solve time: correct stars / all stars (last one = 1).
+function moonFractions() {
+  const total = Math.max(1, game.time), stars = game.p.order.length, out = [];
+  for (let j = 1; j <= 8; j++) {
+    const t = total * j / 8;
+    let c = 0;
+    for (const [tt, cc] of game.timeline) if (tt <= t + 1) c = cc;
+    out.push(j === 8 ? 1 : Math.min(1, c / stars));
+  }
+  return out;
+}
+
+function moonStrip() {
+  return moonFractions().map((f) => (f >= 1 ? '🌕' : f <= 0 ? '🌑' : f < 0.34 ? '🌒' : f < 0.67 ? '🌓' : '🌔')).join('');
+}
+
+function shareUrl() {
+  // Only the real public home goes into the share text (never localhost or a preview frame).
+  return /(^|\.)emberboxstudio\.com$/.test(location.hostname) ? location.origin + location.pathname : '';
+}
+
+function shareText() {
+  const r = game.rec;
+  const head = game.kind === 'daily' ? `${SB_TITLE} #${r.id}` : `${SB_TITLE} ${tr('practiceTag')}`;
+  const lines = [`${head} · ${fmtTime(game.time)}`, moonStrip()];
+  const tail = [`${r.n}×${r.n}`];
+  if (r.k > 1) tail.push(starsText(r.k));
+  if (game.kind === 'daily' && currentStreak() > 1) tail.push(tr('streak', { n: currentStreak() }).toLowerCase());
+  lines.push(tail.join(' · '));
+  const url = shareUrl();
+  if (url) lines.push(url);
+  return lines.join('\n');
+}
+
+function cardName() { return `star-battle-${game.kind === 'daily' ? game.rec.id : 'practice'}.jpg`; }
+
+// The share picture for the current solved puzzle, made once and kept (blob + object URL).
+function buildCard() {
+  if (game.card) return game.card;
+  const r = game.rec;
+  let sub;
+  if (game.kind === 'daily') { const d = dateOfIndex(DATA.daily.epoch, r.id); sub = `#${r.id} · ${fmtDay(d.y, d.m, d.d, true)}`; }
+  else sub = `${tr('practice')} · ${tr(r.b)}`;
+  const foot = [`${r.n}×${r.n}`];
+  if (r.k > 1) foot.push(starsText(r.k));
+  if (game.kind === 'daily' && currentStreak() > 1) foot.push(tr('streak', { n: currentStreak() }));
+  const url = shareUrl();
+  foot.push(url ? url.replace(/^https?:\/\//, '').replace(/\/(index\.html)?$/, '') : tr('tagline'));
+  const canvas = makeCardCanvas({ p: game.p, title: SB_TITLE.toUpperCase(), sub, label: tr('solvedIn'), time: fmtTime(game.time), moons: moonFractions(), footer: foot.join(' · ') });
+  game.card = canvasBlob(canvas).then((blob) => ({ blob, url: blob ? URL.createObjectURL(blob) : canvas.toDataURL('image/jpeg', 0.9) }));
+  return game.card;
+}
+
+async function share() {
+  const text = shareText();
+  const card = await buildCard();
+  if (card.blob && navigator.canShare) {
+    const file = new File([card.blob], cardName(), { type: 'image/jpeg' });
+    if (navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+  }
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  copyText();
+}
+
+async function copyText() {
+  try { await navigator.clipboard.writeText(shareText()); toast(tr('copied')); }
+  catch (e) { toast(tr('noCopy')); }
+}
+
+async function saveImage() {
+  const card = await buildCard();
+  // Inside a Claude artifact the page may only save through its downloads capability.
+  if (window.claude && typeof window.claude.use === 'function' && card.blob) {
+    try {
+      const dl = await window.claude.use('downloads');
+      if (dl) { await dl.save({ filename: cardName(), data: card.blob }); toast(tr('saved')); return; }
+    } catch (e) { if (e && e.code === 'declined') return; toast(tr('noSave')); return; }
+  }
+  const a = document.createElement('a');
+  a.href = card.url; a.download = cardName();
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+function showResult() {
+  if (!game || !game.done) return;
+  const img = $('resCard'), mine = game;
+  img.alt = shareText();
+  if (!img.src || img.dataset.key !== game.key) img.removeAttribute('src');
+  buildCard().then((card) => { if (game === mine) { img.src = card.url; img.dataset.key = mine.key; } });
+  const st = S.streak;
+  $('resStreak').textContent = game.kind === 'daily' ? tr('streakBest', { n: currentStreak(), b: st.best }) : `${tr('practicePuzzle')} · ${game.rec.n}×${game.rec.n} · ${tr(game.rec.b)}`;
+  $('resNext').textContent = game.kind === 'daily' ? tr('next', { t: untilMidnight() }) : '';
+  open('result');
+}
+
+function untilMidnight() {
+  const ms = msToNextLocalMidnight();
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60;
+  return h ? `${h}h ${m}m` : `${m}m`;
+}
+
+// ---------- screens ----------
+function todayIndex() { return dailyIndex(DATA.daily.epoch); }
+
+let loadedDay = 0;
+function loadToday() {
+  const idx = todayIndex(), list = DATA.daily.puzzles;
+  const rec = list.find((x) => x.id === idx) || list[Math.max(0, Math.min(list.length - 1, idx - 1))];
+  loadedDay = idx;
+  loadPuzzle('daily', rec);
+}
+
+// Phones keep the tab alive for days: when the date turns while the page is open (or asleep in
+// the background), bring in the new daily instead of showing yesterday's finished board.
+function checkNewDay() {
+  const idx = todayIndex();
+  if (!game || idx === loadedDay) return;
+  loadedDay = idx;
+  if (game.kind === 'daily' && game.rec.id !== idx && (game.done || !game.undo.length)) { closeAll(); loadToday(); }
+  else updateHeader();
+  toast(tr('newDay'));
+}
+
+function updateHeader() {
+  const r = game.rec;
+  let sub;
+  if (game.kind === 'daily') { const d = dateOfIndex(DATA.daily.epoch, r.id); sub = `#${r.id} · ${fmtDay(d.y, d.m, d.d, false)}`; }
+  else sub = `${tr('practice')} · ${tr(r.b)}`;
+  $('sub').textContent = `${sub} · ${r.n}×${r.n}`;
+  $('rule').textContent = tr('rule', { stars: starsText(r.k) });
+  $('today').hidden = game.kind === 'daily' && r.id === todayIndex();
+  const cs = currentStreak();
+  $('streak').textContent = cs ? tr('streak', { n: cs }) : '';
+}
+
+function updateButtons() {
+  $('undo').disabled = !game || game.done || !game.undo.length;
+  $('clear').disabled = !game || game.done;
+  if (!clearArmed) $('clear').textContent = tr('clear');
+  $('auto').classList.toggle('on', S.settings.autoDots);
+  $('auto').textContent = tr(S.settings.autoDots ? 'autoOn' : 'autoOff');
+  $('sound').textContent = tr(S.settings.sound ? 'soundOn' : 'soundOff');
+  $('lang').textContent = tr('other');
+  $('showResult').hidden = !(game && game.done);
+}
+
+// Clear asks for a second tap instead of a dialog (dialogs are blocked in embedded viewers).
+let clearArmed = 0;
+function clearTap() {
+  if (!game || game.done) return;
+  if (clearArmed) { clearTimeout(clearArmed); clearArmed = 0; clearBoard(); updateButtons(); return; }
+  $('clear').textContent = tr('clearAgain');
+  clearArmed = setTimeout(() => { clearArmed = 0; updateButtons(); }, 2500);
+}
+
+function applyLang() {
+  document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : 'en';
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = tr(el.dataset.t);
+  $('board').setAttribute('aria-label', tr('board'));
+  if (game) { updateHeader(); updateButtons(); game.card = null; }
+  if (!$('howto').hidden) drawHowto();
+  if (!$('practice').hidden) showPractice();
+  if (!$('result').hidden) showResult();
+}
+
+function open(id) { for (const o of document.querySelectorAll('.overlay')) o.hidden = o.id !== id; }
+function closeAll() { for (const o of document.querySelectorAll('.overlay')) o.hidden = true; }
+
+function layout() {
+  if (!renderer) return;
+  const used = $('top').offsetHeight + $('rule').offsetHeight + $('bar').offsetHeight + $('foot').offsetHeight + 28;
+  const size = Math.floor(Math.max(240, Math.min(window.innerWidth - 20, 560, window.innerHeight - used)));
+  renderer.resize(size);
+}
+
+// ---------- how to play (3 frames drawn with the real renderer) ----------
+let howtoFrame = 0, howtoRenderer = null;
+function showHowto() {
+  howtoFrame = 0;
+  open('howto');
+  drawHowto();
+}
+function drawHowto() {
+  const rec = DATA.howto, p = fromRecord(rec), model = buildModel(p), N = p.n * p.n, marks = new Uint8Array(N);
+  if (!howtoRenderer) howtoRenderer = createRenderer($('howtoCanvas'), { still: true });
+  howtoRenderer.setPuzzle(p);
+  howtoRenderer.resize(Math.min(240, window.innerWidth - 120));
+  const k = game ? game.rec.k : 1;
+  const texts = [tr('how1', { stars: starsText(k) }), tr('how2'), tr('how3')];
+  if (howtoFrame === 0) {
+    for (const c of rec.s) marks[c] = 2;
+    howtoRenderer.setState(marks, checkMarks(p, marks, model), null);
+    howtoRenderer.win(true);
+  } else if (howtoFrame === 1) {
+    const a = rec.s[0], g = geometry(p.n);
+    const b = g.nb8[a].find((x) => Math.abs(g.R[x] - g.R[a]) === 1 && Math.abs(g.C[x] - g.C[a]) === 1) ?? g.nb8[a][0];
+    marks[a] = 2; marks[b] = 2;
+    howtoRenderer.setState(marks, checkMarks(p, marks, model), null);
+  } else {
+    const a = rec.s[1];
+    marks[a] = 2;
+    const g = geometry(p.n);
+    for (const x of g.rows[g.R[rec.s[3]]]) if (!rec.s.includes(x)) { marks[x] = 1; break; }
+    howtoRenderer.setState(marks, checkMarks(p, marks, model), autoDots(p, marks, model));
+  }
+  $('howtoText').textContent = texts[howtoFrame];
+  $('howtoStep').textContent = `${howtoFrame + 1} / 3`;
+  $('howtoNext').textContent = tr(howtoFrame === 2 ? 'play' : 'nextBtn');
+  $('howtoBack').disabled = howtoFrame === 0;
+}
+
+// ---------- practice list ----------
+function showPractice() {
+  const box = $('practiceList');
+  box.innerHTML = '';
+  const groups = new Map();
+  for (const rec of DATA.pool.puzzles) {
+    const key = `${rec.n}×${rec.n} · ${starsText(rec.k)} · ${tr(rec.b)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(rec);
+  }
+  for (const [label, recs] of groups) {
+    const row = document.createElement('div');
+    row.className = 'prow';
+    const span = document.createElement('span');
+    span.textContent = label;
+    row.appendChild(span);
+    recs.forEach((rec, j) => {
+      const b = document.createElement('button');
+      const saved = S.progress['p' + rec.id];
+      b.textContent = saved && saved.done ? fmtTime(saved.t) : String(j + 1);
+      if (saved && saved.done) b.classList.add('on');
+      b.onclick = () => { closeAll(); loadPuzzle('pool', rec); };
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+  }
+  open('practice');
+}
+
+// ---------- boot ----------
+function boot() {
+  LANG = pickLang(S.settings.lang);
+  renderer = createRenderer($('board'));
+  bindInput($('board'));
+  $('undo').onclick = undo;
+  $('clear').onclick = clearTap;
+  $('auto').onclick = () => { S.settings.autoDots = !S.settings.autoDots; saveStore(); refresh(true); updateButtons(); };
+  $('sound').onclick = () => { S.settings.sound = !S.settings.sound; saveStore(); updateButtons(); };
+  $('lang').onclick = () => { LANG = LANG === 'pt' ? 'en' : 'pt'; S.settings.lang = LANG; saveStore(); applyLang(); };
+  $('help').onclick = showHowto;
+  $('practiceBtn').onclick = showPractice;
+  $('today').onclick = () => { closeAll(); loadToday(); };
+  $('showResult').onclick = showResult;
+  $('share').onclick = share;
+  $('saveImg').onclick = saveImage;
+  $('copyText').onclick = copyText;
+  $('resClose').onclick = closeAll;
+  $('practiceClose').onclick = closeAll;
+  $('howtoBack').onclick = () => { if (howtoFrame > 0) { howtoFrame--; drawHowto(); } };
+  $('howtoNext').onclick = () => {
+    if (howtoFrame < 2) { howtoFrame++; drawHowto(); }
+    else { closeAll(); S.seenHowto = true; saveStore(); }
+  };
+  window.addEventListener('resize', () => { clearTimeout(layout.t); layout.t = setTimeout(layout, 120); });
+  document.addEventListener('visibilitychange', () => {
+    if (!game) return;
+    if (document.hidden) { pauseClock(); persist(); return; }
+    checkNewDay();
+    if (!game.done && game.undo.length) startClock();
+  });
+  setInterval(() => { if (game) $('timer').textContent = fmtTime(game.done ? game.time : elapsed()); }, 250);
+  setInterval(checkNewDay, 30000);
+  applyLang();
+  loadToday();
+  if (!S.seenHowto) showHowto();
+  window.__sb = { get game() { return game; }, tap, undo, store: S, share: shareText, load: loadPuzzle, data: DATA, card: () => buildCard(), newDay: checkNewDay, setLang: (l) => { LANG = l; applyLang(); } };
+}
+
+boot();
+
+})();
+</script>
+</body>
+</html>
